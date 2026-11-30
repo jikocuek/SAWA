@@ -30,6 +30,28 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      # A zip upload has no submodules, so metroproto (protobuf schema) and libopus (native decoder) arrive as empty folders.
+      - name: Fetch submodule sources
+        run: |
+          set -euo pipefail
+          fetch() {
+            local dir="$1" url="$2" ref="${3:-}"
+            if [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then
+              echo "$dir already populated"
+              return
+            fi
+            rm -rf "$dir"
+            if [ -n "$ref" ]; then
+              git clone --depth 1 --branch "$ref" "$url" "$dir"
+            else
+              git clone --depth 1 "$url" "$dir"
+            fi
+          }
+          fetch metroproto https://github.com/MetrolistGroup/metroproto.git
+          fetch opusDecoder/src/main/jni/libopus https://github.com/xiph/opus.git v1.6.1
+          test -f opusDecoder/src/main/jni/libopus/CMakeLists.txt
+          ls metroproto
+
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle
         with:
